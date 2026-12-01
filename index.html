@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зелёные коридоры Алматы</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div><h1>Зелёные коридоры Алматы</h1><div class="sub">Симулятор связности городской зелени и подбор медоносных растений</div></div>
+ <div class="pci">
+  <div><small>PCI, индекс связности</small><span class="num" id="pci">42</span><span class="of">/100</span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="delta" id="delta">исходный</span>
+ </div>
+</header>
+<main class="app">
+ <aside class="side" id="left">
+  <div class="card"><h3>Слои карты</h3>
+   <label class="ck"><input type="checkbox" data-layer="parks" checked><i class="sw" style="background:var(--green)"></i>Зелёные зоны (парки)</label>
+   <label class="ck"><input type="checkbox" data-layer="zones" checked><i class="sw" style="background:var(--red)"></i>Красные зоны (зелёные пустыни)</label>
+   <label class="ck"><input type="checkbox" data-layer="corr" checked><i class="sw" style="background:repeating-linear-gradient(90deg,#1F6F43 0 5px,transparent 5px 8px)"></i>Зелёные коридоры</label>
+  </div>
+  <div class="card"><h3>Что добавляем</h3>
+   <div class="seg">
+    <label><input type="radio" name="t" value="bed" checked><span>Клумба</span></label>
+    <label><input type="radio" name="t" value="roof"><span>Зелёная крыша</span></label>
+   </div>
+   <p class="hint">Кликните по карте, лучше всего по красной зоне. Линия до ближайшего парка и индекс PCI обновятся сразу.</p>
+  </div>
+  <div class="card"><h3>Поставленные точки</h3><div id="list"></div></div>
+  <button class="btn" id="rep">Сформировать отчёт</button>
+  <button class="btn ghost" id="clr" style="margin-top:8px">Очистить точки</button>
+ </aside>
+ <div id="map"></div>
+ <aside class="side" id="info"></aside>
+</main>
+<div class="overlay" id="ov" hidden><div class="modal" id="modal"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
