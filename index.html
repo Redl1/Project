@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Зелёные коридоры Алматы</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
  <div><h1>Зелёные коридоры Алматы</h1><div class="sub">Симулятор связности городской зелени и подбор медоносных растений</div></div>
  <div class="pci">
-  <div><small>PCI, индекс связности</small><span class="num" id="pci">42</span><span class="of">/100</span></div>
+  <div><small>PCI · учебный индекс связности</small><span class="num" id="pci">42</span><span class="of">/100</span></div>
   <div class="bar"><i id="bar"></i></div>
   <span class="delta" id="delta">исходный</span>
  </div>
 </header>
-<main class="app">
+<main>
+ <details class="intro">
+  <summary>Зачем Алматы зелёные коридоры?</summary>
+  <p>Пчёлы и другие насекомые переносят пыльцу между цветками. Клумбы и зелёные крыши добавляют цветущие растения между парками, где опылители могут найти корм. Попробуйте разместить точки и сравнить их вклад в учебной модели.</p>
+  <p>Границы зон, линии, радиусы парков и баллы заданы условно. Календарь цветения ориентировочный.</p>
+ </details>
+ <div class="app">
  <aside class="side" id="left">
   <div class="card"><h3>Слои карты</h3>
    <label class="ck"><input type="checkbox" data-layer="parks" checked><i class="sw" style="background:var(--green)"></i>Зелёные зоны (парки)</label>
@@ -31,15 +36,31 @@
    <p class="hint">Кликните по карте, лучше всего по красной зоне. Линия до ближайшего парка и индекс PCI обновятся сразу.</p>
   </div>
   <div class="card"><h3>Поставленные точки</h3><div id="list"></div></div>
+  <button class="btn ghost" id="example">Загрузить пример</button>
+  <p class="hint" id="save-status" role="status"></p>
   <button class="btn" id="rep">Сформировать отчёт</button>
   <button class="btn ghost" id="clr" style="margin-top:8px">Очистить точки</button>
  </aside>
- <div id="map"></div>
+ <section id="map" aria-label="Схема Алматы">
+  <div class="map-caption"><strong>Схема Алматы</strong><span>Север ↑ · работает без интернета</span></div>
+  <svg id="city-map" viewBox="0 0 760 710" aria-label="Парки, учебные зоны и точки озеленения">
+   <defs><pattern id="grid" width="38" height="35.5" patternUnits="userSpaceOnUse">
+    <path d="M 38 0 H 0 V 35.5" fill="none" stroke="#cbd5c7" stroke-width="1"/>
+   </pattern></defs>
+   <rect width="760" height="710" fill="url(#grid)"/>
+  </svg>
+  <form id="coordinate-form">
+   <label>Широта <input name="lat" type="number" step="any" min="43.175" max="43.305" value="43.248" required></label>
+   <label>Долгота <input name="lng" type="number" step="any" min="76.83" max="77.02" value="76.910" required></label>
+   <button class="btn ghost">Добавить по координатам</button>
+  </form>
+ </section>
  <aside class="side" id="info"></aside>
+ </div>
 </main>
 <div class="overlay" id="ov" hidden><div class="modal" id="modal"></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="map.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
