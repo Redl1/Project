@@ -35,9 +35,8 @@ h3 {
 h4 {
   margin: 0 0 4px;
   font-size: 13px;
-  color: var(--c); /* Цвет текущего сезона задаёт JavaScript. */
+  color: var(--c);
 }
-
 header {
   display: flex;
   justify-content: space-between;
@@ -83,7 +82,7 @@ header {
 }
 .bar i {
   display: block;
-  width: 42%; /* Стартовое значение. JavaScript меняет ширину при пересчёте. */
+  width: 42%;
   height: 100%;
   background: var(--am);
 }
@@ -277,7 +276,7 @@ button {
   fill: none;
   stroke: #356e48;
   stroke-width: 4;
-  stroke-dasharray: 10 8; /* 10 единиц линии, затем 8 единиц пропуска. */
+  stroke-dasharray: 10 8;
 }
 .map-parks ellipse {
   fill: #85b18c;
@@ -476,7 +475,6 @@ th {
   width: auto;
 }
 @media (max-width: 960px) {
-  /* На узком экране блоки идут друг под другом. Схема — сверху. */
   .app {
     display: flex;
     flex-direction: column;
@@ -492,7 +490,6 @@ th {
   }
 }
 @media print {
-  /* В печатной версии виден открытый отчёт. */
   header,
   main {
     display: none !important;
