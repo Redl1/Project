@@ -139,7 +139,6 @@ $('coordinate-form').onsubmit = event => {
   addPoint({ lat: form.elements.lat.valueAsNumber, lng: form.elements.lng.valueAsNumber });
 };
 
-/* ---------- Подбор растений ---------- */
 function recs(p){
   return PL.filter(x => xtincludes(p.type) || (xt === 'tree' && p.type === 'bed' && pe <= 800));
 }
