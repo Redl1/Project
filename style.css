@@ -474,6 +474,55 @@ th {
 .acts .btn {
   width: auto;
 }
+
+.pci .num {
+  font-size: clamp(44px, 5vw, 72px);
+}
+.pci small, .pci .of, .delta {
+  font-size: 16px;
+}
+.pci-formula {
+  flex: 1 1 100%;
+  padding: 8px 12px;
+  border: 1px solid #ffffff55;
+  border-radius: 10px;
+  background: #ffffff12;
+  font-size: 15px;
+}
+.pci-formula summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.pci-formula p {
+  max-width: 105ch;
+  margin: 8px 0 2px;
+}
+.demo-controls .btn {
+  font-size: 16px;
+}
+.btn[hidden] {
+  display: none;
+}
+#exit-demo {
+  margin-top: 8px;
+}
+#info h2, #info .stats b {
+  font-size: 23px;
+}
+#info h4, #info .pl, #info .pl span {
+  font-size: 17px;
+}
+.pl {
+  flex-wrap: wrap;
+}
+.map-pts .demo-route {
+  fill: none;
+  stroke: #a85d16;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
 @media (max-width: 960px) {
   .app {
     display: flex;

@@ -36,12 +36,20 @@ const PL = [
 const TYPE = {bed:'Клумба', roof:'Зелёная крыша'};
 
 let pts = [], sel = null, pci = PCI0, shown = PCI0, raf = 0;
+let manualPlan = null, demoPhase = '';
+const DEMO_ROUTE = [
+  [43.223, 76.858], [43.226, 76.873], [43.229, 76.886],
+  [43.228, 76.900], [43.229, 76.914], [43.232, 76.930],
+  [43.237, 76.946], [43.245, 76.953], [43.253, 76.961],
+  [43.264, 76.952], [43.273, 76.945], [43.283, 76.953]
+];
 const $ = id => document.getElementById(id);
 const fmt = m => m < 1000 ? Math.round(m) + ' м' : (m/1000).toFixed(1) + ' км';
 const renderMapPoints = drawMap(addPoint);
 const PLAN_KEY = 'almaty-bees-plan-v1';
 
 function savePlan() {
+  if (manualPlan) return;
   try {
     localStorage.setItem(PLAN_KEY, JSON.stringify(pts.map(({ ll, type }) => ({ ll, type }))));
     $('save-status').textContent = 'План сохранён в этом браузере.';
@@ -97,15 +105,28 @@ function setPCI(v){
 function recalc(){
   let s = PCI0;
   pts.forEach((p, i) => {
-    const k = Math.max(.35, 1 - .05*i);
-    const raw = p.inPark ? 1 : Math.max(1, Math.round(((p.zone ? 7 : 3) + 6*Math.max(0, 1 - p.e/2500))*k));
-    p.gain = Math.max(0, Math.min(raw, 95 - s));
+    const neighbors = pts.slice(0, i).filter(other => distance(p.ll, other.ll) <= 600).length;
+    const plants = recs(p);
+    p.factors = {
+      zone: p.zone ? 7 : 3,
+      proximity: 6 * Math.max(0, 1 - p.e / 2500),
+      seasons: SE.filter(([key]) => plants.some(plant => plant.s[key])).length,
+      density: Math.max(0.35, 1 - 0.15 * neighbors)
+    };
+    const { zone, proximity, seasons, density } = p.factors;
+    p.raw = p.inPark ? 1 : Math.max(1, Math.round((zone + proximity + seasons) * density));
+    p.gain = Math.max(0, Math.min(p.raw, 95 - s));
     s += p.gain;
   });
   setPCI(s);
+  if (manualPlan) {
+    const label = demoPhase === 'after' ? 'После' : 'До';
+    $('demo-status').textContent = `${label} · ${pts.length} точек · PCI ${PCI0} → ${pci}`;
+  }
   renderList();
   renderInfo();
-  renderMapPoints(pts, sel, select);
+  renderMapPoints(pts, sel, select, demoPhase === 'after' && pts.length === DEMO_ROUTE.length && pts.every((point, index) =>
+    point.ll.lat === DEMO_ROUTE[index][0] && point.ll.lng === DEMO_ROUTE[index][1]));
 }
 
 function makePoint(ll, type) {
@@ -166,6 +187,7 @@ function renderInfo(){
   $('info').innerHTML = `
    <div class="ihead"><h2>Точка ${i}: ${TYPE[p.type].toLowerCase()}</h2><p>${zoneText(p)}</p></div>
    <div class="stats"><div><b>+${p.gain}</b>к индексу PCI</div><div><b>${p.inPark ? '0 м' : fmt(p.e)}</b>до парка «${p.park.n}»</div></div>
+   <p class="note">${p.inPark ? 'Внутри парка · 1 балл' : `Зона ${p.factors.zone} · близость +${p.factors.proximity.toFixed(1)} · сезонность +${p.factors.seasons} · плотность ×${p.factors.density.toFixed(2)}`}${p.gain < p.raw ? ' · действует потолок PCI' : ''}</p>
    ${seasons(recs(p))}
    <p class="note">${why}</p>
    <p><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${p.ll.lat}&mlon=${p.ll.lng}#map=15/${p.ll.lat}/${p.ll.lng}">Открыть координаты в OpenStreetMap</a></p>
@@ -184,7 +206,7 @@ function renderList(){
   });
   if (pts.length >= 2) {
     const [first, second] = pts;
-    $('list').insertAdjacentHTML('beforeend', `<details class="comparison"><summary>Сравнение первых двух точек</summary><p>Точка 1 · ${fmt(first.e)} до парка · +${first.gain}<br>Точка 2 · ${fmt(second.e)} до парка · +${second.gain}</p><p>Вклад зависит от зоны, расстояния и порядка добавления.</p></details>`);
+    $('list').insertAdjacentHTML('beforeend', `<details class="comparison"><summary>Сравнение первых двух точек</summary><p>Точка 1 · ${fmt(first.e)} до парка · +${first.gain}<br>Точка 2 · ${fmt(second.e)} до парка · +${second.gain}</p><p>Вклад зависит от зоны, расстояния, сезонности и уже добавленных соседних точек.</p></details>`);
   }
 }
 
@@ -197,14 +219,19 @@ function openReport(){
     pts.forEach(p => recs(p).forEach(x => used.set(x.n, x)));
     const rows = pts.map((p, i) => `<tr><td>${i+1}</td><td>${TYPE[p.type]}</td><td>${p.ll.lat.toFixed(5)}, ${p.ll.lng.toFixed(5)}</td><td>${zoneText(p)}</td><td>${p.park.n}, ${p.inPark ? 'внутри' : fmt(p.e)}</td><td>+${p.gain}</td></tr>`).join('');
     const plants = [...used.values()].map(x => `<tr><td>${x.n}</td><td>${Object.entries(x.s).map(([k, v]) => SN[k] + ' (' + v + ')').join(', ')}</td></tr>`).join('');
-    m.innerHTML = `<h2>План точечного озеленения: Алматы</h2>
+    const roofs = pts.filter(point => point.type === 'roof').length;
+    const coveredSeasons = SE.filter(([key]) => [...used.values()].some(plant => plant.s[key])).map(([, label]) => label);
+    m.innerHTML = `<h2>ESG-отчёт по озеленению жилого комплекса</h2>
      <p class="meta">Дата: ${new Date().toLocaleDateString('ru-RU')}. Точек: ${pts.length}. Учебная модель. Границы зон, радиусы парков и веса условные.</p>
      <div class="pcirow"><span>PCI был ${PCI0}, стал</span><b>${pci}/100</b><em>+${pci - PCI0}</em></div>
+     <p><strong>E · Экология.</strong> Клумб: ${pts.length - roofs}. Зелёных крыш: ${roofs}. Сезоны цветения: ${coveredSeasons.join(', ')}.</p>
+     <p><strong>S · Жители.</strong> Согласовать размещение посадок и доступ к ним с жителями, учесть проходы и зоны отдыха.</p>
+     <p><strong>G · Управление.</strong> Назначить ответственного за уход и вести журнал осмотров. Отчёт содержит расчёт учебного сценария и предложения для проектирования.</p>
      <h3>Точки</h3>
      <table><tr><th>№</th><th>Тип</th><th>Координаты</th><th>Зона</th><th>Ближайший парк</th><th>PCI</th></tr>${rows}</table>
      <h3>Медоносные растения для посадки</h3>
      <table><tr><th>Растение</th><th>Цветение</th></tr>${plants}</table>
-     <div class="acts"><button class="btn" id="pr">Печать или PDF</button><button class="btn ghost" id="cl">Закрыть</button></div>`;
+     <div class="acts"><button class="btn" id="pr">Печать / сохранить PDF</button><button class="btn ghost" id="cl">Закрыть</button></div>`;
     $('pr').onclick = () => window.print();
   }
   $('cl').onclick = closeReport;
@@ -222,14 +249,25 @@ $('clr').onclick = () => {
 };
 
 $('example').onclick = () => {
-  if (pts.length && !window.confirm('Заменить текущий план двумя точками из примера?')) return;
-  pts = [
-    makePoint({ lat: 43.248, lng: 76.910 }, 'bed'),
-    makePoint({ lat: 43.221, lng: 76.913 }, 'roof')
-  ];
-  sel = pts[0];
+  if (!manualPlan) manualPlan = { points: pts, selected: sel };
+  demoPhase = demoPhase === 'after' ? 'before' : 'after';
+  pts = demoPhase === 'after' ? DEMO_ROUTE.map(([lat, lng], index) =>
+    makePoint({ lat, lng }, index % 3 === 1 ? 'roof' : 'bed')) : [];
+  sel = pts[0] ?? null;
+  $('exit-demo').hidden = false;
+  $('example').textContent = demoPhase === 'after' ? 'Показать «До»' : 'Показать «После»';
   recalc();
-  savePlan();
+};
+
+$('exit-demo').onclick = () => {
+  pts = manualPlan.points;
+  sel = manualPlan.selected;
+  manualPlan = null;
+  demoPhase = '';
+  $('exit-demo').hidden = true;
+  $('example').textContent = 'Демо-сценарий (До / После)';
+  $('demo-status').textContent = 'Готовый маршрут по схеме Алматы · 42 → 95';
+  recalc();
 };
 
 restorePlan();

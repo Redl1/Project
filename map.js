@@ -71,8 +71,14 @@ function drawMap(onPoint) {
     onPoint({ lat: north - point.y / MAP_HEIGHT * (north - south), lng: west + point.x / MAP_WIDTH * (east - west) });
   });
 
-  return function renderPoints(points, selected, onSelect) {
+  return function renderPoints(points, selected, onSelect, showRoute) {
     layers.pts.replaceChildren();
+    if (showRoute && points.length > 1) {
+      layers.pts.append(svgElement('polyline', {
+        class: 'demo-route',
+        points: listPositions(points.map(({ ll }) => [ll.lat, ll.lng]))
+      }));
+    }
     if (selected) {
       const [x1, y1] = project(selected.ll);
       const [x2, y2] = project(coords(selected.park.ll));

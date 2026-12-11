@@ -14,6 +14,11 @@
   <div class="bar"><i id="bar"></i></div>
   <span class="delta" id="delta">исходный</span>
  </div>
+ <details class="pci-formula">
+  <summary>Формула PCI · расстояние, плотность и сезонность</summary>
+  <p><strong>PCI = min(95, 42 + сумма баллов точек).</strong> Вне парка баллы точки = округление ((зона + близость + сезонность) × плотность), минимум 1. Внутри парка — 1 балл.</p>
+  <p>Зона: 7 в красной зоне, 3 в остальных местах. Близость: 6 × max(0, 1 − d / 2500), где d — метры до условной границы парка. Сезонность: +1 за каждый сезон весна, лето и осень с подходящими растениями. Плотность: max(0,35, 1 − 0,15 × N), где N — число ранее добавленных точек в пределах 600 м.</p>
+ </details>
 </header>
 <main>
  <details class="intro">
@@ -35,10 +40,14 @@
    </div>
    <p class="hint">Кликните по карте, лучше всего по красной зоне. Линия до ближайшего парка и индекс PCI обновятся сразу.</p>
   </div>
+  <div class="card demo-controls">
+   <button class="btn" id="example">Демо-сценарий (До / После)</button>
+   <p class="hint" id="demo-status" role="status">Готовый маршрут по схеме Алматы · 42 → 95</p>
+   <button class="btn ghost" id="exit-demo" hidden>Вернуться к своему плану</button>
+  </div>
   <div class="card"><h3>Поставленные точки</h3><div id="list"></div></div>
-  <button class="btn ghost" id="example">Загрузить пример</button>
   <p class="hint" id="save-status" role="status"></p>
-  <button class="btn" id="rep">Сформировать отчёт</button>
+  <button class="btn" id="rep">Скачать ESG-отчёт</button>
   <button class="btn ghost" id="clr" style="margin-top:8px">Очистить точки</button>
  </aside>
  <section id="map" aria-label="Схема Алматы">
