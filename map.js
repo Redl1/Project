@@ -31,7 +31,7 @@ function svgElement(tag, attributes = {}, label) {
   return element;
 }
 
-function drawMap(onPoint) {
+function drawOfflineMap(onPoint) {
   const svg = document.getElementById('city-map');
   const listPositions = path => path.map(pair => project(coords(pair)).join(',')).join(' ');
   const layers = {};
@@ -97,6 +97,97 @@ function drawMap(onPoint) {
         onSelect(point);
       });
       layers.pts.append(marker);
+    });
+  };
+}
+
+function drawMap(onPoint) {
+  const offline = drawOfflineMap(onPoint);
+  const scheme = document.getElementById('city-map');
+  let online;
+  let current;
+
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  const script = document.createElement('script');
+  script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  const ready = element => new Promise((resolve, reject) => {
+    element.onload = resolve;
+    element.onerror = reject;
+  });
+
+  const loaded = Promise.all([ready(css), ready(script)]);
+  document.head.append(css, script);
+  loaded.then(() => {
+    const container = document.createElement('div');
+    container.setAttribute('aria-label', 'Карта улиц Алматы');
+    container.style.cssText = 'height:clamp(360px,62vh,650px);visibility:hidden;position:absolute;border-radius:12px';
+    container.style.width = scheme.getBoundingClientRect().width + 'px';
+    scheme.after(container);
+    const map = L.map(container, { scrollWheelZoom: false });
+    const { west, east, south, north } = MAP_BOUNDS;
+    map.fitBounds([[south, west], [north, east]]);
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    });
+    const timer = setTimeout(() => {
+      map.remove();
+      container.remove();
+    }, 9000);
+    tiles.once('tileload', () => {
+      clearTimeout(timer);
+      online = streetLayers(map, onPoint);
+      if (current) online(...current);
+      scheme.style.display = 'none';
+      container.style.position = '';
+      container.style.width = '';
+      container.style.visibility = '';
+      document.querySelector('.map-caption span').textContent = 'Улицы · OpenStreetMap';
+      map.invalidateSize();
+    });
+    tiles.addTo(map);
+  }).catch(() => {});
+
+  return (...args) => {
+    current = args;
+    offline(...args);
+    if (online) online(...args);
+  };
+}
+
+function streetLayers(map, onPoint) {
+  const zones = L.layerGroup(ZONES.map(zone =>
+    L.polygon(zone.p, { color: '#a83a30', fillOpacity: 0.23 }).bindTooltip(zone.n)));
+  const corr = L.layerGroup(LINES.map(line =>
+    L.polyline(line.l, { color: '#356e48', dashArray: '10 8', interactive: false })));
+  const parks = L.layerGroup(PARKS.map(park =>
+    L.circle(park.ll, { radius: R, color: '#35744a', fillOpacity: 0.28 })
+      .bindTooltip(park.n, { permanent: true, direction: 'top' })));
+  const layers = { zones, corr, parks };
+  document.querySelectorAll('[data-layer]').forEach(input => {
+    const layer = layers[input.dataset.layer];
+    const update = () => input.checked ? layer.addTo(map) : map.removeLayer(layer);
+    update();
+    input.addEventListener('change', update);
+  });
+  map.on('click', ({ latlng: { lat, lng } }) => {
+    const { west, east, south, north } = MAP_BOUNDS;
+    if (lat >= south && lat <= north && lng >= west && lng <= east) onPoint({ lat, lng });
+  });
+  const markers = L.layerGroup().addTo(map);
+  return (points, selected, onSelect, showRoute) => {
+    markers.clearLayers();
+    if (showRoute) L.polyline(points.map(point => point.ll), { color: '#a85d16', weight: 6, interactive: false }).addTo(markers);
+    if (selected) L.polyline([selected.ll, selected.park.ll], { color: '#a85d16', dashArray: '6 5', interactive: false }).addTo(markers);
+    points.forEach((point, index) => {
+      const color = point === selected ? '#192b21' : '#a85d16';
+      const label = document.createElement('span');
+      label.textContent = String(index + 1);
+      label.style.cssText = 'display:grid;place-items:center;width:26px;height:26px;border:2px solid white;border-radius:50%;color:white;font-weight:700;background:' + color;
+      const icon = L.divIcon({ className: '', html: label, iconSize: [26, 26], iconAnchor: [13, 13] });
+      L.marker(point.ll, { icon, title: 'Точка ' + (index + 1) }).on('click', () => onSelect(point)).addTo(markers);
     });
   };
 }
