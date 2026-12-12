@@ -1,4 +1,4 @@
-const MAP_BOUNDS = { west: 76.83, east: 77.02, south: 43.175, north: 43.305 };
+const MAP_BOUNDS = { west: 76.83, east: 77.02, south: 43.175, north: 43.325 };
 const MAP_WIDTH = 760;
 const MAP_HEIGHT = 710;
 const SVG_NS = 'http://www.w3.org/2000/svg';
