@@ -141,7 +141,8 @@ function drawMap(onPoint) {
       online = streetLayers(map, onPoint);
       if (current) online(...current);
       scheme.style.display = 'none';
-      container.style.position = '';
+      container.style.position = 'relative';
+      container.style.isolation = 'isolate';
       container.style.width = '';
       container.style.visibility = '';
       document.querySelector('.map-caption span').textContent = 'Улицы · OpenStreetMap';
